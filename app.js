@@ -216,6 +216,7 @@ function cartaoJogador(j) {
     emprestado && el('small', {}, `Empréstimo até ${dataBR(j.fimEmprestimo)}`),
     el('small', {}, `${dataBR(j.inicio)} a ${dataBR(j.fim)}`),
     alerta && el('span', { className: `selo alerta-${alerta}` }, ALERTAS[alerta]),
+    j.machucado && el('span', { className: 'selo machucado' }, '✚ Machucado'),
     j.saidaIminente && el('span', { className: 'selo saida' }, 'Saída iminente'),
   );
   if (alerta) c.classList.add(`alerta-${alerta}`);
@@ -232,7 +233,7 @@ function telaElenco() {
     return b;
   };
   const visiveis = todos
-    .filter((j) => !filtro || (filtro === 'saida' ? j.saidaIminente : filtro === 'estrangeiro' ? j.pais !== 'BR' : j.posicao === filtro))
+    .filter((j) => !filtro || (filtro === 'saida' ? j.saidaIminente : filtro === 'machucado' ? j.machucado : filtro === 'estrangeiro' ? j.pais !== 'BR' : j.posicao === filtro))
     .sort((a, b) => {
       if (ordem === 'nome') return a.nome.localeCompare(b.nome);
       if (ordem === 'posicao') {
@@ -255,7 +256,8 @@ function telaElenco() {
     el('div', { className: 'barra' },
       Object.entries(POSICOES).map(([k, v]) => chip(k, `${v} ${todos.filter((j) => j.posicao === k).length}`, `pos-${k}`)),
       chip('estrangeiro', `Estrangeiros ${todos.filter((j) => j.pais !== 'BR').length}`),
-      chip('saida', `Saída iminente ${saindo.length}`)),
+      chip('saida', `Saída iminente ${saindo.length}`),
+      chip('machucado', `Machucados ${todos.filter((j) => j.machucado).length}`)),
     grade(visiveis.map(cartaoJogador), 'Nenhum jogador neste filtro.'),
     el('h2', {}, 'Saída iminente'),
     saindo.length
@@ -326,9 +328,9 @@ function telaEscalacao() {
 
   vagas.forEach((vaga, i) => {
     const p = pessoaPorId(vaga.jogador);
-    const b = el('button', { className: `vaga${p ? '' : ' livre'}${p?.tipo ? ' desejo' : ''}` },
+    const b = el('button', { className: `vaga${p ? '' : ' livre'}${p?.tipo ? ' desejo' : ''}${p?.machucado ? ' machucado' : ''}` },
       p ? avatar(p) : el('div', { className: 'foto' }, '+'),
-      el('span', { className: 'nome' }, p ? p.nome : 'Escolher'));
+      el('span', { className: 'nome' }, p ? `${p.machucado ? '✚ ' : ''}${p.nome}` : 'Escolher'));
     const posicionar = (x, y) => { b.style.left = `${x}%`; b.style.top = `${y}%`; };
     posicionar(vaga.x, vaga.y);
 
@@ -353,7 +355,7 @@ function telaEscalacao() {
 
     function escolher() {
       const grupo = (label, lista) => el('optgroup', { label },
-        lista.map((x) => el('option', { value: x.id, selected: x.id === vaga.jogador }, `${x.nome}${x.posicao ? ` — ${POSICOES[x.posicao]}` : ''}`)));
+        lista.map((x) => el('option', { value: x.id, selected: x.id === vaga.jogador }, `${x.nome}${x.posicao ? ` — ${POSICOES[x.posicao]}` : ''}${x.machucado ? ' (machucado)' : ''}`)));
       const sel = el('select', {},
         el('option', { value: '' }, '(vaga livre)'),
         grupo('Elenco', dados.jogadores.filter((j) => j.situacao === 'elenco')),
@@ -467,7 +469,7 @@ function aposMudanca(de, para) {
 }
 
 function editarJogador(jogador, padrao = {}, desejo = null) {
-  const j = { nome: '', posicao: '', pais: 'BR', inicio: '', fim: '', situacao: 'elenco', saidaIminente: false, foto: '', ...padrao, ...jogador };
+  const j = { nome: '', posicao: '', pais: 'BR', inicio: '', fim: '', situacao: 'elenco', saidaIminente: false, machucado: false, foto: '', ...padrao, ...jogador };
   const nome = el('input', { value: j.nome, required: true });
   const posicao = el('select', {}, el('option', { value: '' }, 'Sem posição'), opcoes(POSICOES, j.posicao));
   const pais = el('select', {}, opcoes(PAISES, j.pais));
@@ -475,6 +477,7 @@ function editarJogador(jogador, padrao = {}, desejo = null) {
   const fim = el('input', { type: 'date', value: j.fim });
   const situacao = el('select', {}, opcoes(SITUACOES, j.situacao));
   const saida = el('input', { type: 'checkbox', checked: j.saidaIminente });
+  const machucado = el('input', { type: 'checkbox', checked: j.machucado });
   const clube = el('input', { value: j.clubeEmprestimo || '' });
   const paisClube = el('input', { value: j.paisClube || '' });
   const fimEmp = el('input', { type: 'date', value: j.fimEmprestimo || '' });
@@ -490,12 +493,13 @@ function editarJogador(jogador, padrao = {}, desejo = null) {
     [
       rotulo('Nome', nome), rotulo('Posição', posicao), rotulo('Nacionalidade', pais),
       rotulo('Início do contrato', inicio), rotulo('Fim do contrato', fim), rotulo('Situação', situacao), doEmprestimo,
+      el('label', { className: 'marcar' }, machucado, 'Machucado'),
       el('label', { className: 'marcar' }, saida, 'Saída iminente'), foto.nos,
     ],
     async () => {
       const novo = {
         id, nome: nome.value.trim(), posicao: posicao.value, pais: pais.value, inicio: inicio.value, fim: fim.value,
-        situacao: situacao.value, saidaIminente: saida.checked, foto: await foto.enviar(id),
+        situacao: situacao.value, saidaIminente: saida.checked, machucado: machucado.checked, foto: await foto.enviar(id),
       };
       if (!novo.nome) throw new Error('Informe o nome.');
       if (novo.situacao === 'emprestado') {

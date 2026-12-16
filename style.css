@@ -56,6 +56,7 @@ button:disabled { opacity: .5; cursor: default; }
 .selo.alerta-vencido, .selo.alerta-urgente { background: #e00000; color: #fff; }
 .selo.alerta-seis { background: #ff8800; color: #000; }
 .selo.alerta-ano { background: #ffe600; color: #000; }
+.selo.machucado { background: var(--branco); color: #c00000; border: 1px solid #c00000; }
 .selo.saida { background: var(--preto); color: var(--branco); }
 
 .treinador { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 520px; text-align: left; background: var(--branco); border: 1px solid var(--borda); border-left: 6px solid var(--vermelho); border-radius: 10px; padding: 10px 14px; }
@@ -80,6 +81,8 @@ button:disabled { opacity: .5; cursor: default; }
 .vaga .foto { width: 46px; height: 46px; font-size: .95rem; background: var(--vermelho); border: 2px solid var(--branco); pointer-events: none; }
 .vaga .nome { background: #000c; color: var(--branco); border-radius: 4px; padding: 1px 5px; font-size: .75rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .vaga.livre .foto { background: #0005; border-style: dashed; }
+.vaga.machucado .nome { background: var(--branco); color: #c00000; font-weight: 700; }
+.vaga.machucado .foto { opacity: .55; }
 .vaga.desejo .foto { border-color: #ffe600; }
 
 dialog { border: 0; border-top: 8px solid var(--vermelho); border-radius: 12px; width: min(420px, 94vw); padding: 18px; }
