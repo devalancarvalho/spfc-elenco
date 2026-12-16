@@ -247,6 +247,8 @@ function telaElenco() {
   const saindo = todos.filter((j) => j.saidaIminente).sort((a, b) => (a.fim || '').localeCompare(b.fim || ''));
 
   return [
+    el('h2', {}, 'Treinador'),
+    cartaoTreinador(),
     el('div', { className: 'barra' },
       el('h2', {}, `Elenco principal (${todos.length})`), el('span', { className: 'espaco' }), seletor,
       el('button', { className: 'principal', onclick: () => editarJogador() }, '+ Jogador')),
@@ -291,6 +293,20 @@ function telaDesejos() {
     ];
   };
   return [...bloco('contratar', 'Quero contratar', 'Foi contratado'), ...bloco('base', 'Quero ver subir da base', 'Subiu')];
+}
+
+/* ---------- treinador ---------- */
+
+function cartaoTreinador() {
+  const t = dados.treinador;
+  if (!t) return el('button', { className: 'principal', onclick: editarTreinador }, '+ Cadastrar treinador');
+  const alerta = alertaContrato(t.fim);
+  return el('button', { className: 'treinador', onclick: editarTreinador },
+    avatar(t),
+    el('span', { className: 'ficha' },
+      el('strong', {}, t.nome),
+      el('span', { className: 'linha' }, bandeira(t.pais), el('small', {}, t.inicio ? `${dataBR(t.inicio)} a ${dataBR(t.fim)}` : `Contrato até ${dataBR(t.fim)}`)),
+      alerta && el('span', { className: `selo alerta-${alerta}` }, ALERTAS[alerta])));
 }
 
 /* ---------- escalação ---------- */
@@ -375,6 +391,8 @@ function telaEscalacao() {
       salvarBotao),
     el('p', { className: 'vazio' }, 'Toque numa vaga para escolher o jogador e arraste para mudar o lugar. Borda amarela é jogador da lista de desejos.'),
     campo,
+    el('h2', {}, 'Treinador'),
+    cartaoTreinador(),
   ];
 }
 
@@ -440,7 +458,7 @@ function campoFoto(atual) {
   };
 }
 
-const emUso = (caminho) => [...dados.jogadores, ...dados.desejos].some((x) => x.foto === caminho);
+const emUso = (caminho) => [...dados.jogadores, ...dados.desejos, dados.treinador].some((x) => x?.foto === caminho);
 const limparFotoSemUso = async (caminho) => { if (caminho && !emUso(caminho)) await apagarFoto(caminho); };
 const trocarNaEscalacao = (vagas, de, para) => vagas.forEach((v) => { if (v.jogador === de) v.jogador = para; });
 
@@ -540,6 +558,31 @@ function editarDesejo(desejo, tipo) {
 }
 
 /* ---------- entrada e navegação ---------- */
+
+function editarTreinador() {
+  const atual = dados.treinador;
+  const t0 = { nome: '', pais: 'BR', inicio: '', fim: '', foto: '', ...atual };
+  const nome = el('input', { value: t0.nome, required: true });
+  const pais = el('select', {}, opcoes(PAISES, t0.pais));
+  const inicio = el('input', { type: 'date', value: t0.inicio });
+  const fim = el('input', { type: 'date', value: t0.fim });
+  const foto = campoFoto(t0.foto);
+
+  abrirJanela(
+    atual ? 'Editar treinador' : 'Novo treinador',
+    [rotulo('Nome', nome), rotulo('Nacionalidade', pais), rotulo('Início do contrato', inicio), rotulo('Fim do contrato', fim), foto.nos],
+    async () => {
+      if (!nome.value.trim()) throw new Error('Informe o nome.');
+      const novo = { nome: nome.value.trim(), pais: pais.value, inicio: inicio.value, fim: fim.value, foto: await foto.enviar('treinador') };
+      await salvar((d) => { d.treinador = novo; }, `Salva treinador ${novo.nome}`);
+      await limparFotoSemUso(t0.foto);
+    },
+    atual && (async () => {
+      await salvar((d) => { delete d.treinador; }, `Remove treinador ${t0.nome}`);
+      await limparFotoSemUso(t0.foto);
+    }),
+  );
+}
 
 const TELAS = { elenco: telaElenco, emprestados: telaEmprestados, desejos: telaDesejos, escalacao: telaEscalacao };
 

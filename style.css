@@ -58,6 +58,13 @@ button:disabled { opacity: .5; cursor: default; }
 .selo.alerta-ano { background: #ffe600; color: #000; }
 .selo.saida { background: var(--preto); color: var(--branco); }
 
+.treinador { display: flex; align-items: center; gap: 14px; width: 100%; max-width: 520px; text-align: left; background: var(--branco); border: 1px solid var(--borda); border-left: 6px solid var(--vermelho); border-radius: 10px; padding: 10px 14px; }
+.treinador .foto { width: 64px; height: 64px; font-size: 1.1rem; }
+.treinador .ficha { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.treinador small { color: var(--cinza); }
+.campo ~ h2, .campo ~ .treinador, .campo ~ button { max-width: 520px; margin-left: auto; margin-right: auto; }
+.campo ~ .treinador, .campo ~ button { display: flex; }
+
 .vazio { color: var(--cinza); }
 .lista { list-style: none; margin: 0; padding: 0; background: var(--branco); border: 1px solid var(--borda); border-radius: 10px; }
 .lista li { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--borda); }
