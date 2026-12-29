@@ -94,6 +94,8 @@ label.marcar { flex-direction: row; align-items: center; }
 input:not([type=checkbox]), select { padding: 8px; border: 1px solid var(--borda); border-radius: 6px; width: 100%; background: var(--branco); }
 .entrar { max-width: 420px; margin: 20px auto; background: var(--branco); border-radius: 12px; padding: 20px; border: 1px solid var(--borda); }
 .erro { color: var(--vermelho); font-weight: 600; margin: 0; }
+.sucesso { color: #1b6e20; font-weight: 600; margin: 0; }
+.previa { display: block; max-width: 100%; max-height: 62vh; margin: 12px auto; border: 1px solid var(--borda); }
 
 #aviso { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--preto); color: var(--branco); padding: 10px 16px; border-radius: 8px; max-width: 92vw; z-index: 9; }
 #aviso.falha { background: var(--vermelho); }

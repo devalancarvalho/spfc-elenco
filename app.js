@@ -315,6 +315,148 @@ function cartaoTreinador() {
 
 const pessoaPorId = (id) => dados.jogadores.find((j) => j.id === id) || dados.desejos.find((d) => d.id === id);
 
+/* ---------- imagem da escalação ---------- */
+
+// Desenha num canvas o que está na tela (inclusive mudanças ainda não salvas).
+async function imagemEscalacao() {
+  const vagas = rascunho || dados.escalacao;
+  const tecnico = dados.treinador;
+  const L = 1080;
+  const campo = { x: 40, y: 200, l: 1000, a: 1324 };
+  const A = campo.y + campo.a + (tecnico ? 210 : 40);
+  const tela = el('canvas', { width: L, height: A });
+  const c = tela.getContext('2d');
+  const fonte = (tamanho, peso = 700) => `${peso} ${tamanho}px system-ui, "Segoe UI", Arial, sans-serif`;
+  const caixa = (x, y, l, a, cor) => { c.fillStyle = cor; c.fillRect(x, y, l, a); };
+
+  // foto que não carregar vira iniciais
+  const carregarFoto = async (p) => {
+    if (!p?.foto) return null;
+    try {
+      const img = new Image();
+      img.src = await urlFoto(p.foto);
+      await img.decode();
+      return img;
+    } catch {
+      return null;
+    }
+  };
+
+  const circulo = (x, y, raio, pessoa, img) => {
+    c.save();
+    c.beginPath();
+    c.arc(x, y, raio, 0, 2 * Math.PI);
+    c.clip();
+    caixa(x - raio, y - raio, raio * 2, raio * 2, '#b11116');
+    if (img) c.drawImage(img, x - raio, y - raio, raio * 2, raio * 2);
+    else {
+      c.fillStyle = '#fff';
+      c.font = fonte(raio * .8);
+      c.fillText(pessoa ? pessoa.nome.split(/\s+/).map((n) => n[0]).slice(0, 2).join('').toUpperCase() : '?', x, y);
+    }
+    c.restore();
+    c.beginPath();
+    c.arc(x, y, raio, 0, 2 * Math.PI);
+    c.lineWidth = 5;
+    c.strokeStyle = pessoa?.tipo ? '#ffe600' : '#fff';
+    c.stroke();
+  };
+
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  caixa(0, 0, L, A, '#f2f0f0');
+  caixa(0, 0, L, 130, '#b11116');
+  caixa(0, 130, L, 22, '#fff');
+  caixa(0, 152, L, 22, '#0b0b0b');
+  c.fillStyle = '#fff';
+  c.font = fonte(58);
+  c.fillText('MEU TRICOLOR', L / 2, 68);
+
+  for (let i = 0; i < 10; i++) caixa(campo.x, campo.y + (i * campo.a) / 10, campo.l, campo.a / 10 + 1, i % 2 ? '#338a38' : '#2e7d32');
+  c.strokeStyle = '#ffffff99';
+  c.lineWidth = 4;
+  c.strokeRect(campo.x, campo.y, campo.l, campo.a);
+  c.strokeRect(campo.x + campo.l * .22, campo.y, campo.l * .56, campo.a * .15);
+  c.strokeRect(campo.x + campo.l * .22, campo.y + campo.a * .85, campo.l * .56, campo.a * .15);
+  c.beginPath();
+  c.moveTo(campo.x, campo.y + campo.a / 2);
+  c.lineTo(campo.x + campo.l, campo.y + campo.a / 2);
+  c.stroke();
+  c.beginPath();
+  c.arc(campo.x + campo.l / 2, campo.y + campo.a / 2, campo.l * .13, 0, 2 * Math.PI);
+  c.stroke();
+
+  const pessoas = vagas.map((v) => pessoaPorId(v.jogador));
+  const imagens = await Promise.all(pessoas.map(carregarFoto));
+  vagas.forEach((v, i) => {
+    const p = pessoas[i];
+    if (!p) return;
+    const x = campo.x + (v.x / 100) * campo.l;
+    const y = campo.y + (v.y / 100) * campo.a;
+    circulo(x, y - 16, 56, p, imagens[i]);
+    c.font = fonte(28);
+    const nome = `${p.machucado ? '✚ ' : ''}${p.nome}`;
+    const largura = Math.min(c.measureText(nome).width + 22, 230);
+    caixa(x - largura / 2, y + 46, largura, 40, p.machucado ? '#fff' : '#000000cc');
+    c.fillStyle = p.machucado ? '#c00000' : '#fff';
+    c.fillText(nome, x, y + 67, largura - 14);
+  });
+
+  if (tecnico) {
+    const topo = campo.y + campo.a + 30;
+    caixa(campo.x, topo, campo.l, 150, '#fff');
+    caixa(campo.x, topo, 12, 150, '#b11116');
+    circulo(campo.x + 100, topo + 75, 56, tecnico, await carregarFoto(tecnico));
+    c.textAlign = 'left';
+    c.fillStyle = '#6b6666';
+    c.font = fonte(26, 600);
+    c.fillText('TÉCNICO', campo.x + 190, topo + 50);
+    c.fillStyle = '#0b0b0b';
+    c.font = fonte(44);
+    c.fillText(tecnico.nome, campo.x + 190, topo + 98, campo.l - 220);
+  }
+
+  return new Promise((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error('Não foi possível gerar a imagem.'))), 'image/png'));
+}
+
+async function copiarEscalacao() {
+  const imagem = imagemEscalacao();
+  // a cópia precisa ser pedida já no clique; a imagem chega depois, pela promessa
+  let copia;
+  try {
+    copia = navigator.clipboard.write([new ClipboardItem({ 'image/png': imagem })]);
+  } catch (e) {
+    copia = Promise.reject(e);
+  }
+  const copiou = copia.then(() => true, () => false);
+
+  let blob;
+  try {
+    blob = await imagem;
+  } catch (e) {
+    return avisar(e.message, true);
+  }
+  mostrarImagem(blob, await copiou);
+}
+
+function mostrarImagem(blob, copiou) {
+  const janela = $('#janela');
+  const arquivo = new File([blob], 'escalacao.png', { type: 'image/png' });
+  const url = URL.createObjectURL(blob);
+  const compartilhar = navigator.canShare?.({ files: [arquivo] })
+    && el('button', { className: 'principal', onclick: () => navigator.share({ files: [arquivo] }).catch(() => {}) }, 'Compartilhar');
+  janela.onclose = () => { URL.revokeObjectURL(url); janela.onclose = null; };
+  janela.replaceChildren(
+    el('p', { className: copiou ? 'sucesso' : 'erro' }, copiou
+      ? 'Imagem copiada. É só colar no WhatsApp ou onde quiser.'
+      : 'Este navegador não deixou copiar. Use os botões abaixo.'),
+    el('img', { src: url, alt: 'Escalação', className: 'previa' }),
+    el('div', { className: 'barra' },
+      el('a', { href: url, download: 'escalacao.png' }, 'Baixar imagem'), el('span', { className: 'espaco' }),
+      el('button', { onclick: () => janela.close() }, 'Fechar'), compartilhar));
+  janela.showModal();
+}
+
 function telaEscalacao() {
   const vagas = rascunho || dados.escalacao;
   const mudar = (alterar) => {
@@ -390,6 +532,7 @@ function telaEscalacao() {
     el('div', { className: 'barra' },
       el('h2', {}, `Time titular (${vagas.filter((v) => pessoaPorId(v.jogador)).length}/11)`), el('span', { className: 'espaco' }),
       rascunho && el('button', { onclick: () => { rascunho = null; desenhar(); } }, 'Desfazer'),
+      el('button', { onclick: copiarEscalacao }, '📋 Copiar imagem'),
       salvarBotao),
     el('p', { className: 'vazio' }, 'Toque numa vaga para escolher o jogador e arraste para mudar o lugar. Borda amarela é jogador da lista de desejos.'),
     campo,
