@@ -390,9 +390,28 @@ async function imagemEscalacao() {
   const imagens = await Promise.all(pessoas.map(carregarFoto));
   vagas.forEach((v, i) => {
     const p = pessoas[i];
-    if (!p) return;
     const x = campo.x + (v.x / 100) * campo.l;
     const y = campo.y + (v.y / 100) * campo.a;
+    if (!p) {
+      // vaga livre: círculo tracejado, como na tela
+      c.beginPath();
+      c.arc(x, y - 16, 56, 0, 2 * Math.PI);
+      c.fillStyle = '#00000055';
+      c.fill();
+      c.setLineDash([14, 10]);
+      c.lineWidth = 5;
+      c.strokeStyle = '#fff';
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = '#fff';
+      c.font = fonte(48);
+      c.fillText('+', x, y - 16);
+      c.font = fonte(28);
+      caixa(x - 50, y + 46, 100, 40, '#000000cc');
+      c.fillStyle = '#fff';
+      c.fillText('Vaga', x, y + 67);
+      return;
+    }
     circulo(x, y - 16, 56, p, imagens[i]);
     c.font = fonte(28);
     const nome = `${p.machucado ? '✚ ' : ''}${p.nome}`;
